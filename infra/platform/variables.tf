@@ -54,3 +54,13 @@ variable "lab_subscription_ids" {
     error_message = "Each lab subscription ID must be a bare lowercase GUID, not a /subscriptions/ path."
   }
 }
+
+variable "state_storage_account_name" {
+  description = "Name of the storage account that holds Terraform state (bootstrap output state_storage_account). Set in platform.auto.tfvars, which is gitignored."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{3,24}$", var.state_storage_account_name))
+    error_message = "A storage account name is 3 to 24 lowercase letters and digits."
+  }
+}
