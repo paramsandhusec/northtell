@@ -31,7 +31,7 @@ Small security teams drown in uncorrelated alerts. Northtell explores how rule-b
 - Real personal or production data (lab data only)
 
 ## Constraints
-- Budget: 100 CAD/month through November 2026 and 250 CAD/month from December 2026, enforced by Azure budget alerts and a kill switch at 90%
+- Budget: 100 CAD/month through November 2026 and 250 CAD/month from December 2026, enforced by Azure budget alerts and a kill switch below the cap
 - One engineer, part-time
 - Entra ID Free today; Entra ID P2 may come from the Microsoft 365 E5 developer sandbox (licensing decision pending)
 

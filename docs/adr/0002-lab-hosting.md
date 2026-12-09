@@ -8,7 +8,7 @@
 The target lab is 5 Windows workstations, 1 server, 2 pfSense firewalls, 1 attacker device and Wazuh. Running all of it in Azure 24/7 costs roughly 3× the available budget. Running it locally is not viable: pfSense is x86-only and the workstation is Apple Silicon with 24 GB RAM.
 
 Constraints:
-- Budget: 100 CAD/month through November 2026, 250 CAD/month from December 2026, with a kill switch at 90%.
+- Budget: 100 CAD/month through November 2026, 250 CAD/month from December 2026, with a kill switch below the cap at a private threshold.
 - Wazuh all-in-one requires 4 vCPU and 8 GiB RAM for up to 25 agents.
 - Wazuh's cloud modules pull Azure, Entra ID and Microsoft 365 logs from APIs and catch up from a checkpoint when Wazuh starts, within each API's retention.
 
@@ -39,7 +39,7 @@ From the Azure retail price list, Canada Central, 2026-11-03 (Linux unless noted
 | Static public IP on pfSense WAN | 1 | 5 |
 | Total | | about 206, plus egress and peering |
 
-The kill switch fires at 225 CAD, leaving about 19 CAD of headroom, so egress, peering and the pfSense fee are measured in the first month.
+Egress, peering and the pfSense fee are measured in the first month.
 
 Correction to the first draft of this ADR: it estimated Wazuh at about US$61 a month running 24/7 on B4als_v2. That size costs about US$108 a month at that runtime. Running Wazuh around the clock on B4as_v2 would bring the total to about 320 CAD, over the cap, which is why Wazuh now follows the 8-hour schedule.
 
@@ -51,7 +51,7 @@ Correction to the first draft of this ADR: it estimated Wazuh at about US$61 a m
 
 **Negative**
 - 2 workstations limit lateral-movement scenarios in v1.
-- Little budget headroom; cost must be monitored weekly.
+- Cost must be monitored weekly.
 - Lab is unavailable outside the scheduled window unless started manually.
 - Cloud alerts are detected when Wazuh next starts, not in real time.
 - If licensing option A is chosen (v1 design, section 16), Wazuh stays in the pay-as-you-go subscription and the lab VMs move to the Visual Studio subscription, connected by VNet peering (v1 design, section 15). Recorded in ADR-0004.

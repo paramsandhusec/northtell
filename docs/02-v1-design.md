@@ -26,7 +26,7 @@ The charter's AI layer groups alerts and explains them. This design widens it: t
 - Automated response actions, multi-tenant use, and real personal or production data (charter).
 
 ## 3. Constraints and milestones
-- Budget: 100 CAD a month through November 2026, 250 CAD a month from December, with a kill switch at 90% (225 CAD). How usage is counted is in section 15.
+- Budget: 100 CAD a month through November 2026, 250 CAD a month from December, with a kill switch below the cap. The threshold is a private Terraform variable, not published. How usage is counted is in section 15.
 - One maintainer, part-time.
 - Lab footprint from ADR-0002: Wazuh all-in-one, 2 Windows workstations, 1 domain controller, 1 pfSense, 1 Kali attacker, in Azure Canada Central.
 - Entra ID is on the Free tier today. Sign-in log export needs P1 or P2, so ingesting Entra ID sign-ins (charter objective O1) depends on the licensing decision.
@@ -256,9 +256,9 @@ The README is the front door. It opens with a two-line pitch, then a 3-minute de
 **Subscription split**, with licensing option A: Wazuh and its disk stay in the current pay-as-you-go subscription. The lab VMs (workstations, domain controller, pfSense with the public IP, Kali) go in the Visual Studio subscription, connected to the Wazuh network by VNet peering. When the US$50 monthly credit runs out (around day 18), the maintainer lifts the spending limit for that billing period so the lab keeps running, and the card covers the rest (about 30 to 45 CAD). If the limit were left on, only the lab VMs would stop; Wazuh would keep running.
 
 **Budget and kill switch**
-- The 250 CAD cap and the 225 CAD kill switch count all Azure usage at retail price across both subscriptions, including the part the credit pays and Marketplace fees. License costs are a separate yearly cost outside the cap.
+- The 250 CAD cap and the kill switch count all Azure usage at retail price across both subscriptions, including the part the credit pays and Marketplace fees. License costs are a separate yearly cost outside the cap.
 - Azure budgets are per subscription, so each subscription gets its own budget and alerts, and a small scheduled job sums both for the kill switch.
-- At 225 CAD the kill switch deallocates every VM in both subscriptions, Wazuh included, and alerts the maintainer. Disks and the IP keep billing.
+- At its threshold the kill switch deallocates every VM in both subscriptions, Wazuh included, and alerts the maintainer. Disks and the IP keep billing.
 
 **Cost**, from the Azure retail price list, Canada Central, 2026-11-03 (Linux unless noted, about 243 hours a month):
 
@@ -273,7 +273,7 @@ The README is the front door. It opens with a two-line pitch, then a 3-minute de
 | Static public IP on pfSense WAN, billed all month | 1 | 5 |
 | Total | | about 206, plus egress and peering |
 
-About 87 CAD falls on pay-as-you-go and about 119 CAD (about US$85) on the Visual Studio subscription, where the credit pays about 70 CAD. The kill switch fires at 225 CAD, leaving about 19 CAD of headroom, so egress, peering and the pfSense fee are measured in the first month. Running Wazuh around the clock would cost about 320 CAD, over the cap.
+About 87 CAD falls on pay-as-you-go and about 119 CAD (about US$85) on the Visual Studio subscription, where the credit pays about 70 CAD. Egress, peering and the pfSense fee are measured in the first month. Running Wazuh around the clock would cost about 320 CAD, over the cap.
 
 **Effects of the schedule**
 - Endpoints and pfSense are off whenever Wazuh is off, so nothing is lost from them.

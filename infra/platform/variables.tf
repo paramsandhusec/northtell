@@ -31,9 +31,8 @@ variable "budget_end_date" {
 }
 
 variable "kill_switch_threshold_cad" {
-  description = "Month-to-date cost, summed across all checked subscriptions, at which the kill switch stops every lab VM."
+  description = "Month-to-date cost, summed across all checked subscriptions, at which the kill switch stops every lab VM. Set in platform.auto.tfvars, which is gitignored, so the margin under the budget is not public."
   type        = number
-  default     = 90
 
   validation {
     condition     = var.kill_switch_threshold_cad > 0

@@ -11,7 +11,7 @@ This ADR decides where that model runs and so what data leaves the Azure lab. Th
 
 Constraints:
 - The triage container runs on the Wazuh VM (B4as_v2, 8 h a day). Its outbound traffic is limited to threat intel feeds, the model endpoint and the Azure endpoints it needs (Key Vault, managed identity). Enforcement uses network security groups and pfSense rules; Azure Firewall is out of budget (v1 design, section 8).
-- Azure budget: 250 CAD a month cap, kill switch at 225 CAD, about 19 CAD of headroom (v1 design, section 15).
+- Azure budget: 250 CAD a month cap, with a kill switch below it at a private threshold (v1 design, section 15). The lab's estimated cost already sits close to the cap.
 - The ADR is listed as an open decision in v1 design, section 17.
 
 Volume assumption, to measure in the first month:
@@ -34,9 +34,9 @@ Model prices below are in USD. The budget is in CAD.
 ### Option B: Azure-hosted model only (Azure OpenAI in Microsoft Foundry, Canada East)
 - **Model:** a mini-class model such as GPT-5 mini or GPT-5.4 mini.
 - **Cost:** indicative prices from third-party trackers, to verify with the Azure retail price list. GPT-5 mini is about US$0.25 input and 2.00 output per million tokens: about US$0.003 a call, US$6 in a normal month, US$28 in a heavy month. GPT-5.4 mini is about US$0.75 and 4.50: about US$0.008 a call, US$15 normal, US$73 heavy.
-- **Billing:** through Azure, so it counts toward the 250 CAD cap and the kill switch sees it. It also competes for the 19 CAD of headroom.
+- **Billing:** through Azure, so it counts toward the 250 CAD cap and the kill switch sees it. It also competes with the lab for the margin under the kill switch.
 - **Data leaving Azure:** none to a third party. Microsoft stays the processor. A Global Standard deployment may process prompts in any Azure region. Keeping processing in Canada needs a regional or data zone deployment, and its availability in Canada East is to verify.
-- **Egress control:** a private endpoint for the Azure OpenAI resource in the Wazuh VNet, and an NSG rule allowing only that endpoint, with no public route. A private endpoint costs about 10 CAD a month (to verify), which is about half of the headroom. A cheaper alternative is the NSG service tag for Cognitive Services, which is coarser because it allows every Azure AI endpoint. Authentication uses the VM's managed identity, with no key.
+- **Egress control:** a private endpoint for the Azure OpenAI resource in the Wazuh VNet, and an NSG rule allowing only that endpoint, with no public route. A private endpoint costs about 10 CAD a month (to verify), which is a large share of that margin. A cheaper alternative is the NSG service tag for Cognitive Services, which is coarser because it allows every Azure AI endpoint. Authentication uses the VM's managed identity, with no key.
 - **Realism:** matches Microsoft-centric SOCs (Sentinel and Security Copilot run on Azure OpenAI). It shows private networking and keyless auth.
 
 ### Option C: Claude through Microsoft Foundry (considered)
