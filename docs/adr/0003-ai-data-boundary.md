@@ -1,6 +1,6 @@
 # ADR-0003: AI data boundary for the triage service
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-08
 - **Deciders:** Paramveer Sandhu
 
@@ -51,12 +51,33 @@ Model prices below are in USD. The budget is in CAD.
 | C: Claude in Foundry | Same per-token prices as A | Evidence to Anthropic as processor, outside Canada (to verify) | Yes, through the Marketplace | Same as B | Not assessed |
 
 ## Decision
-To be decided by the maintainer.
+Option A: call the Anthropic Claude API directly, with Claude Haiku 5.5 (model ID `claude-haiku-5-5`).
+
+Reasons:
+- It has the lowest cost at the assumed volume, about US$2 in a normal month and US$9 in a heavy one.
+- It is billed outside Azure, so it does not compete with the lab for the Azure budget.
+- Egress is pinned to two published fixed ranges with an NSG rule.
+- The lab data is test users and simulated attacks.
+
+Sonnet 5.5 or an Azure-hosted model can replace Haiku later, through a new ADR or an update to this one, if measured verdict quality or the data boundary calls for it.
 
 ## Consequences
-Filled in with the decision.
+**Positive**
+- Cheapest option.
+- Model spend takes nothing from the Azure budget.
+- No private endpoint cost.
+- The verdict record names the model, so a later switch is visible.
+
+**Negative**
+- Incident evidence leaves Azure for Anthropic. It is deleted within 30 days and not used for training.
+- The Azure budget and kill switch do not see model spend, so the API account needs its own monthly spend limit.
+- An API key exists. It must live in Key Vault and be read through the VM's managed identity.
+- The egress rule depends on Anthropic's published ranges staying current.
+- Haiku is the smallest model, so verdict quality must be measured against the section 10 gate before demos.
 
 ## Follow-ups
-- Verify Azure prices and Canada East deployment types with the Azure retail price list before deciding.
+- Set a monthly spend limit on the API account before the first call.
+- Add the NSG egress rule and the Key Vault entry with the triage service.
 - Measure real calls and tokens per incident in the first month and update the cost.
-- Whichever option is chosen, the verdict record keeps the model name.
+- The verdict record keeps the model name.
+- Revisit this decision if the measured accuracy misses the section 10 gate.
