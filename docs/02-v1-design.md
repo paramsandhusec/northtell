@@ -48,7 +48,7 @@ The charter's AI layer groups alerts and explains them. This design widens it: t
 
 A link alert with no click and no unusual sign-in scores low. The full chain on the same user within a short window scores high, and the AI explains how the events connect.
 
-The phishing email and credential page come from Microsoft's Attack Simulation Training, which hosts both inside the tenant, so no attacker-run landing page is needed. Attack Simulation Training depends on licensing option A (section 16).
+The phishing email and credential page come from Microsoft's Attack Simulation Training, which hosts both inside the tenant, so no attacker-run landing page is needed. Attack Simulation Training needs Defender for Office 365 Plan 2 (section 16, ADR-0004).
 
 **v1 scenarios**
 
@@ -298,11 +298,10 @@ About 87 CAD falls on pay-as-you-go and about 119 CAD (about US$85) on the Visua
 ## 17. Open decisions
 | Decision | Options | Blocks |
 |---|---|---|
-| Licensing | A, B or C (section 16) | Mail and Defender sources, Entra ID sign-ins, Attack Simulation Training, the subscription split |
-| AI model and external API (ADR-0003) | External model API, or Azure-only | The verdict step, its cost and data exposure |
 | RCE target | A deliberately vulnerable web app on one workstation, or a sixth small VM | The RCE scenario |
-| Tenant and subscription layout (ADR) | One Entra tenant for both subscriptions; whether the Azure subscriptions move into the E5 sandbox tenant | Terraform layout and identity sync, with option A |
 | Sigma conversion path (ADR) | `pySigma-backend-opensearch` or Wazuh XML rules | Detection work |
+
+Licensing and the tenant and subscription layout are decided in ADR-0004, the AI model and external API in ADR-0003.
 
 ## 18. Implementation details not fixed here
 - Python project layout, libraries and test framework inside `ai-triage/`.

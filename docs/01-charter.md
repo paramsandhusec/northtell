@@ -33,14 +33,14 @@ Small security teams drown in uncorrelated alerts. Northtell explores how rule-b
 ## Constraints
 - Budget: 100 CAD/month through November 2026 and 250 CAD/month from December 2026, enforced by Azure budget alerts and a kill switch below the cap
 - One engineer, part-time
-- Entra ID Free today; Entra ID P2 may come from the Microsoft 365 E5 developer sandbox (licensing decision pending)
+- Entra ID Free today; Entra ID P2 for the target users is bought with the lab (ADR-0004)
 
 ## Open decisions
 | Decision | Tracked in |
 |----------|-----------|
 | Where the lab VMs run (Azure, hybrid) | ADR-0002 (proposed) |
-| Whether the AI layer may call an external model API, and which model | ADR-0003 (pending) |
-| Licensing, tenant and subscription layout | ADR-0004 (pending) |
+| Whether the AI layer may call an external model API, and which model | ADR-0003 (accepted) |
+| Licensing, tenant and subscription layout | ADR-0004 (accepted) |
 | Other open design decisions | [v1 design](02-v1-design.md), section 17 |
 
 ## Milestones

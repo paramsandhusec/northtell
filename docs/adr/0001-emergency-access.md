@@ -38,4 +38,4 @@ Create one break-glass (emergency access) Global Admin account. It is cloud-only
 
 ## Follow-ups
 - Re-test by 2027-01-29 and record the date in this ADR.
-- Review the factor choice if the tenant gets Entra ID P1/P2 (licensing decision pending, ADR-0004).
+- Review the factor choice when the tenant gets Entra ID P2 (ADR-0004).
