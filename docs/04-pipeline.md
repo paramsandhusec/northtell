@@ -8,11 +8,11 @@ GitHub Actions deploys the `lab` Terraform root to Azure. It signs in with OIDC,
 |---|---|---|
 | Workflow | `lab-plan` | `lab-apply` |
 | Trigger | Pull request that touches `infra/lab/**` | Push to `main` that touches `infra/lab/**` |
-| OIDC subject | `repo:paramsandhusec/northtell:pull_request` | `repo:paramsandhusec/northtell:environment:production` |
+| OIDC subject | `repo:paramsandhusec@8758901/northtell@1436464908:pull_request` | `repo:paramsandhusec@8758901/northtell@1436464908:environment:production` |
 | Role on `rg-northtell-lab` | Reader | Contributor |
 | Role on the `tfstate` container | Storage Blob Data Contributor, with a condition | Storage Blob Data Contributor, with a condition |
 
-Both federated credentials use issuer `https://token.actions.githubusercontent.com` and audience `api://AzureADTokenExchange`.
+Both federated credentials use issuer `https://token.actions.githubusercontent.com` and audience `api://AzureADTokenExchange`. The repository uses immutable subjects, which carry the numeric owner and repository IDs, so a renamed or re-created repository with the same name cannot sign in.
 
 The condition on the state container limits blob read, write and delete to `lab.tfstate`. Listing blob names stays allowed, because the Terraform backend lists the container on init.
 

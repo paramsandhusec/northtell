@@ -8,15 +8,21 @@
 locals {
   github_repository = "paramsandhusec/northtell"
 
+  # The repo uses GitHub's immutable OIDC subjects: owner and repo carry their
+  # numeric IDs, so a renamed or re-created repo with the same name cannot
+  # reuse this trust. Check with:
+  #   gh api repos/paramsandhusec/northtell/actions/oidc/customization/sub
+  github_subject_prefix = "repo:paramsandhusec@8758901/northtell@1436464908"
+
   lab_pipeline_identities = {
     plan = {
       display_name = "northtell-lab-plan"
-      subject      = "repo:${local.github_repository}:pull_request"
+      subject      = "${local.github_subject_prefix}:pull_request"
       lab_role     = "Reader"
     }
     apply = {
       display_name = "northtell-lab-apply"
-      subject      = "repo:${local.github_repository}:environment:production"
+      subject      = "${local.github_subject_prefix}:environment:production"
       lab_role     = "Contributor"
     }
   }
@@ -72,6 +78,7 @@ resource "azuread_service_principal" "lab" {
 }
 
 resource "azuread_application_federated_identity_credential" "lab" {
+  #checkov:skip=CKV_AZURE_249: The check's repo pattern predates GitHub's immutable subjects (owner@id/repo@id) and rejects them. Subjects here are exact, with no wildcards; run "oidc" in tests/budget.tftest.hcl asserts them.
   for_each = local.lab_pipeline_identities
 
   application_id = azuread_application.lab[each.key].id
