@@ -62,6 +62,8 @@ mock_provider "azuread" {
 variables {
   alert_email                = "alerts@example.com"
   state_storage_account_name = "stexamplestate"
+  # Example value only. The real threshold lives in the gitignored tfvars.
+  kill_switch_threshold_cad = 75
 }
 
 run "budget_and_kill_switch" {
@@ -148,9 +150,9 @@ run "budget_and_kill_switch" {
   assert {
     condition = azurerm_automation_job_schedule.kill_switch.parameters == tomap({
       subscriptionids = "00000000-0000-0000-0000-000000000000"
-      thresholdcad    = "90"
+      thresholdcad    = "75"
     })
-    error_message = "With no lab subscriptions set, the job must check this subscription only, against 90 CAD."
+    error_message = "With no lab subscriptions set, the job must check this subscription only, against the threshold variable."
   }
 
   # Roles: stop VMs and read cost in each subscription, and nothing more.
