@@ -1,0 +1,50 @@
+name: lab-apply
+
+# Applies the lab root after a change to it lands on main. The job waits in
+# the production environment until the maintainer approves it, then signs in
+# to Azure as northtell-lab-apply (Contributor on the lab, lab.tfstate only).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/lab/**"
+
+permissions:
+  contents: read
+
+# Applies run one at a time and are never cancelled mid-run. A newer pending
+# apply may replace an older pending one; it carries a later main, so the
+# earlier change is still applied.
+concurrency:
+  group: lab-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ secrets.TFSTATE_STORAGE_ACCOUNT }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_APPLY_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: terraform init
+        run: terraform -chdir=infra/lab init -input=false -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
+      - name: terraform apply
+        run: terraform -chdir=infra/lab apply -auto-approve -input=false -lock-timeout=5m

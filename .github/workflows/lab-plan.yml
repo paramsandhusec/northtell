@@ -1,0 +1,54 @@
+name: lab-plan
+
+# Plans the lab root on every same-repo pull request that touches it, signed
+# in to Azure as northtell-lab-plan (Reader on the lab, lab.tfstate only).
+# The plan stays in the job log; nothing writes to the pull request.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "infra/lab/**"
+
+permissions:
+  contents: read
+
+# One group per pull request: a new push cancels that PR's stale plan.
+# Plans and applies are kept apart by Terraform's state lock (-lock-timeout).
+concurrency:
+  group: lab-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    # Fork and Dependabot pull requests get no Actions secrets, so they cannot
+    # sign in to Azure. Skip instead of failing. After merge, lab-apply still
+    # plans fresh behind the approval gate.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ secrets.TFSTATE_STORAGE_ACCOUNT }}
+      TF_IN_AUTOMATION: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: terraform init
+        run: terraform -chdir=infra/lab init -input=false -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
+      - name: terraform plan
+        run: terraform -chdir=infra/lab plan -input=false -lock-timeout=5m
