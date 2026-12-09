@@ -261,10 +261,10 @@ run "oidc" {
       for k, c in azuread_application_federated_identity_credential.lab :
       "${k} ${c.application_id} ${c.issuer} ${join(",", c.audiences)} ${c.subject}"
       ]) == toset([
-      "plan /applications/55555555-5555-5555-5555-555555555555 https://token.actions.githubusercontent.com api://AzureADTokenExchange repo:paramsandhusec/northtell:pull_request",
-      "apply /applications/77777777-7777-7777-7777-777777777777 https://token.actions.githubusercontent.com api://AzureADTokenExchange repo:paramsandhusec/northtell:environment:production",
+      "plan /applications/55555555-5555-5555-5555-555555555555 https://token.actions.githubusercontent.com api://AzureADTokenExchange repo:paramsandhusec@8758901/northtell@1436464908:pull_request",
+      "apply /applications/77777777-7777-7777-7777-777777777777 https://token.actions.githubusercontent.com api://AzureADTokenExchange repo:paramsandhusec@8758901/northtell@1436464908:environment:production",
     ])
-    error_message = "Plan must trust repo:paramsandhusec/northtell:pull_request and apply must trust repo:paramsandhusec/northtell:environment:production, both with GitHub's issuer and the api://AzureADTokenExchange audience."
+    error_message = "Plan must trust <repo>:pull_request and apply must trust <repo>:environment:production, where <repo> is GitHub's immutable prefix repo:paramsandhusec@8758901/northtell@1436464908, both with GitHub's issuer and the api://AzureADTokenExchange audience."
   }
 
   # Roles: Reader (plan) or Contributor (apply) on the lab resource group,
