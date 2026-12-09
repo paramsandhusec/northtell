@@ -13,6 +13,19 @@ mock_provider "azurerm" {
     }
   }
 
+  mock_data "azurerm_storage_account" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-northtell-tfstate/providers/Microsoft.Storage/storageAccounts/stexamplestate"
+    }
+  }
+
+  # Both resource groups get this ID; only the lab one is used as a role scope.
+  mock_resource "azurerm_resource_group" {
+    defaults = {
+      id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-northtell-lab"
+    }
+  }
+
   mock_resource "azurerm_automation_account" {
     defaults = {
       id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-northtell-platform/providers/Microsoft.Automation/automationAccounts/aa-northtell-killswitch"
@@ -24,8 +37,31 @@ mock_provider "azurerm" {
   }
 }
 
+mock_provider "azuread" {
+  mock_data "azuread_client_config" {
+    defaults = {
+      object_id = "44444444-4444-4444-4444-444444444444"
+    }
+  }
+
+  # Shaped defaults so every run applies; run "oidc" overrides them per app.
+  mock_resource "azuread_application" {
+    defaults = {
+      id        = "/applications/00000000-0000-0000-0000-00000000000a"
+      client_id = "00000000-0000-0000-0000-00000000000b"
+    }
+  }
+
+  mock_resource "azuread_service_principal" {
+    defaults = {
+      object_id = "00000000-0000-0000-0000-00000000000c"
+    }
+  }
+}
+
 variables {
-  alert_email = "alerts@example.com"
+  alert_email                = "alerts@example.com"
+  state_storage_account_name = "stexamplestate"
 }
 
 run "budget_and_kill_switch" {
@@ -166,5 +202,123 @@ run "second_subscription" {
       "/subscriptions/33333333-3333-3333-3333-333333333333",
     ])
     error_message = "Cost Management Reader must cover every checked subscription."
+  }
+}
+
+run "oidc" {
+  command = apply
+
+  # Own state: the runs above already created these resources with the mock
+  # defaults, and overrides only apply when a resource is created.
+  state_key = "oidc"
+
+  # Give each lab identity its own IDs so the asserts can tell them apart.
+
+  override_resource {
+    target = azuread_application.lab["plan"]
+    values = {
+      id        = "/applications/55555555-5555-5555-5555-555555555555"
+      client_id = "66666666-6666-6666-6666-666666666666"
+    }
+  }
+
+  override_resource {
+    target = azuread_application.lab["apply"]
+    values = {
+      id        = "/applications/77777777-7777-7777-7777-777777777777"
+      client_id = "88888888-8888-8888-8888-888888888888"
+    }
+  }
+
+  override_resource {
+    target = azuread_service_principal.lab["plan"]
+    values = {
+      object_id = "99999999-9999-9999-9999-999999999999"
+    }
+  }
+
+  override_resource {
+    target = azuread_service_principal.lab["apply"]
+    values = {
+      object_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+    }
+  }
+
+  # Apps: one per pipeline job, owned by the maintainer.
+
+  assert {
+    condition = toset([for a in values(azuread_application.lab) : a.display_name]) == toset([
+      "northtell-lab-plan", "northtell-lab-apply",
+    ])
+    error_message = "There must be exactly two apps: northtell-lab-plan and northtell-lab-apply."
+  }
+
+  # Federated credentials: plan trusts pull requests, apply trusts only the
+  # production environment, both from GitHub's issuer with Azure's audience.
+
+  assert {
+    condition = toset([
+      for k, c in azuread_application_federated_identity_credential.lab :
+      "${k} ${c.application_id} ${c.issuer} ${join(",", c.audiences)} ${c.subject}"
+      ]) == toset([
+      "plan /applications/55555555-5555-5555-5555-555555555555 https://token.actions.githubusercontent.com api://AzureADTokenExchange repo:paramsandhusec/northtell:pull_request",
+      "apply /applications/77777777-7777-7777-7777-777777777777 https://token.actions.githubusercontent.com api://AzureADTokenExchange repo:paramsandhusec/northtell:environment:production",
+    ])
+    error_message = "Plan must trust repo:paramsandhusec/northtell:pull_request and apply must trust repo:paramsandhusec/northtell:environment:production, both with GitHub's issuer and the api://AzureADTokenExchange audience."
+  }
+
+  # Roles: Reader (plan) or Contributor (apply) on the lab resource group,
+  # and blob access to the state container for both.
+
+  assert {
+    condition     = azurerm_resource_group.lab.name == "rg-northtell-lab"
+    error_message = "The platform root must create rg-northtell-lab, so the role scope exists before the lab root runs."
+  }
+
+  assert {
+    condition = toset(concat(
+      [for r in values(azurerm_role_assignment.lab_rg) : "${r.role_definition_name} ${r.scope} ${r.principal_id}"],
+      [for r in values(azurerm_role_assignment.lab_state) : "${r.role_definition_name} ${r.scope} ${r.principal_id}"],
+      )) == toset([
+      "Reader /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-northtell-lab 99999999-9999-9999-9999-999999999999",
+      "Contributor /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-northtell-lab aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      "Storage Blob Data Contributor /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-northtell-tfstate/providers/Microsoft.Storage/storageAccounts/stexamplestate/blobServices/default/containers/tfstate 99999999-9999-9999-9999-999999999999",
+      "Storage Blob Data Contributor /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-northtell-tfstate/providers/Microsoft.Storage/storageAccounts/stexamplestate/blobServices/default/containers/tfstate aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    ])
+    error_message = "Plan gets Reader and apply gets Contributor on rg-northtell-lab; both get Storage Blob Data Contributor on the state container, and nothing else."
+  }
+
+  assert {
+    condition = alltrue([
+      for r in concat(values(azurerm_role_assignment.lab_rg), values(azurerm_role_assignment.lab_state)) :
+      !can(regex("^/subscriptions/[^/]+/?$", r.scope))
+    ])
+    error_message = "No pipeline identity may hold a role at subscription scope."
+  }
+
+  assert {
+    condition = alltrue([
+      for r in concat(values(azurerm_role_assignment.lab_rg), values(azurerm_role_assignment.lab_state)) :
+      !contains(["Owner", "User Access Administrator", "Role Based Access Control Administrator"], r.role_definition_name)
+    ])
+    error_message = "No pipeline identity may hold a role that can write role assignments."
+  }
+
+  # State: blob access is limited to lab.tfstate, so a pipeline token cannot
+  # read or change the bootstrap or platform state in the same container.
+
+  assert {
+    condition = alltrue([
+      for r in values(azurerm_role_assignment.lab_state) :
+      r.condition_version == "2.0" && strcontains(r.condition, "StringEquals 'lab.tfstate'")
+    ])
+    error_message = "Each state role assignment must carry a condition that limits blob access to lab.tfstate."
+  }
+
+  # Outputs: the client IDs the maintainer stores for the workflows.
+
+  assert {
+    condition     = output.lab_plan_client_id == "66666666-6666-6666-6666-666666666666" && output.lab_apply_client_id == "88888888-8888-8888-8888-888888888888"
+    error_message = "lab_plan_client_id and lab_apply_client_id must be the client IDs of the two apps."
   }
 }
