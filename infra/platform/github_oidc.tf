@@ -78,6 +78,7 @@ resource "azuread_service_principal" "lab" {
 }
 
 resource "azuread_application_federated_identity_credential" "lab" {
+  #checkov:skip=CKV_AZURE_249: The check's repo pattern predates GitHub's immutable subjects (owner@id/repo@id) and rejects them. Subjects here are exact, with no wildcards; run "oidc" in tests/budget.tftest.hcl asserts them.
   for_each = local.lab_pipeline_identities
 
   application_id = azuread_application.lab[each.key].id
